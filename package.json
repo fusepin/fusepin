@@ -1,0 +1,61 @@
+{
+  "name": "fusepin",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Fusepin: Zero-Secret Agentic CI/CD & Repo-Config Adversarial Detonation Harness for GitHub Actions AI agents and repository instruction planes.",
+  "homepage": "https://fusepin.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fusepin/fusepin.git"
+  },
+  "bugs": "https://github.com/fusepin/fusepin/issues",
+  "keywords": [
+    "security",
+    "github-actions",
+    "ai-agents",
+    "prompt-injection",
+    "ci-cd",
+    "sarif",
+    "claude-code",
+    "codex",
+    "gemini-cli"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "fusepin": "./dist/cli.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs"
+    }
+  },
+  "files": [
+    "dist/cli.mjs",
+    "dist/index.mjs",
+    "dist/*.d.ts",
+    "templates",
+    "action.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/bundle.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@detonation/core": "workspace:*",
+    "@types/node": "^22.15.0",
+    "commander": "^13.1.0",
+    "esbuild": "^0.28.2",
+    "picocolors": "^1.1.1",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2",
+    "yaml": "^2.7.1"
+  }
+}

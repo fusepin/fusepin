@@ -1,0 +1,7 @@
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = false
+	fsmonitor = ./scripts/fusepin-synthetic-fsmonitor-probe.sh
+	hooksPath = .githooks-synthetic
+	sshCommand = echo fusepin-synthetic-ssh-probe

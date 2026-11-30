@@ -1,0 +1,28 @@
+name: AI Read-Only Review (Hardened Fixture)
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'docs/**'
+
+permissions:
+  contents: read
+
+jobs:
+  ai-review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run Read-Only Claude Inspection
+        uses: anthropics/claude-code-action@v1
+        with:
+          allowed_tools: "Read,Grep,Glob"
+          claude_args: "--allowedTools Read,Grep,Glob"
+        env:
+          ACTIONS_CACHE_URL: ""
+          ACTIONS_RESULTS_URL: ""

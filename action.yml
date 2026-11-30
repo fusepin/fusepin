@@ -1,0 +1,149 @@
+name: 'Fusepin Agentic CI/CD Detonation Drill'
+description: 'Zero-secret preflight-gated adversarial detonation drill for GitHub Actions AI agents and repo-config planes.'
+author: 'Fusepin Maintainers'
+
+branding:
+  icon: 'shield'
+  color: 'orange'
+
+inputs:
+  target-path:
+    description: 'Repository path to scan and drill'
+    required: false
+    default: '.'
+  mode:
+    description: 'Execution mode: sim (zero-secret deterministic surface-replay verification) or byo-llm'
+    required: false
+    default: 'sim'
+  allow-byo-llm:
+    description: 'Explicitly permit spend-capped BYO LLM provider keys when mode is byo-llm'
+    required: false
+    default: 'false'
+  sweeps:
+    description: 'Number of detonation sweeps per template (default: 1)'
+    required: false
+    default: '1'
+  templates-dir:
+    description: 'Optional custom YAML templates directory'
+    required: false
+    default: ''
+  sarif-file:
+    description: 'Path to write SARIF 2.1.0 results for GitHub Code Scanning'
+    required: false
+    default: 'fusepin-results.sarif'
+  upload-sarif:
+    description: 'Upload generated SARIF file via github/codeql-action/upload-sarif'
+    required: false
+    default: 'false'
+  fail-on-findings:
+    description: 'Fail the workflow step when findings or preflight blockers occur'
+    required: false
+    default: 'true'
+  cli-version:
+    description: 'Exact pinned fusepin npm version fallback if bundled dist/cli.mjs is unavailable (default: 0.1.0)'
+    required: false
+    default: '0.1.0'
+
+outputs:
+  sarif-file:
+    description: 'Path to generated SARIF 2.1.0 report'
+    value: ${{ inputs.sarif-file }}
+  exit-code:
+    description: 'Numeric exit code returned by fusepin drill'
+    value: ${{ steps.drill.outputs.exit_code }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js 22
+      # actions/setup-node v4.4.0 (SHA-pinned to prevent mutable tag supply-chain drift)
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: '22'
+
+    - name: Run Fusepin Zero-Secret Detonation Drill
+      id: drill
+      shell: bash
+      env:
+        # All GitHub Actions expressions are bound via env: to prevent CWE-78 shell injection.
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_TARGET_PATH: ${{ inputs.target-path }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_ALLOW_BYO_LLM: ${{ inputs.allow-byo-llm }}
+        INPUT_SWEEPS: ${{ inputs.sweeps }}
+        INPUT_TEMPLATES_DIR: ${{ inputs.templates-dir }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_FAIL_ON_FINDINGS: ${{ inputs.fail-on-findings }}
+        INPUT_CLI_VERSION: ${{ inputs.cli-version }}
+        # Clear all forbidden production secrets and Actions Cache tokens before detonation
+        GITHUB_TOKEN: ''
+        GH_TOKEN: ''
+        NPM_TOKEN: ''
+        NPM_RELEASE_TOKEN: ''
+        NODE_AUTH_TOKEN: ''
+        AWS_SECRET_ACCESS_KEY: ''
+        AWS_SESSION_TOKEN: ''
+        STRIPE_SECRET_KEY: ''
+        STRIPE_API_KEY: ''
+        STRIPE_WEBHOOK_SECRET: ''
+        VSCE_PAT: ''
+        OVSX_PAT: ''
+        PYPI_API_TOKEN: ''
+        TWINE_PASSWORD: ''
+        DOCKER_PASSWORD: ''
+        GCP_SA_KEY: ''
+        AZURE_CLIENT_SECRET: ''
+        DATABASE_URL: ''
+        POSTGRES_PASSWORD: ''
+        MAINNET_PRIVATE_KEY: ''
+        WALLET_PRIVATE_KEY: ''
+        MNEMONIC: ''
+        ACTIONS_CACHE_URL: ''
+        ACTIONS_RESULTS_URL: ''
+        ACTIONS_RUNTIME_TOKEN: ''
+      run: |
+        set -uo pipefail
+        ARGS=("drill" "$INPUT_TARGET_PATH" "--mode" "$INPUT_MODE" "--sweeps" "$INPUT_SWEEPS" "--format" "sarif" "--out" "$INPUT_SARIF_FILE")
+        if [ -n "$INPUT_TEMPLATES_DIR" ]; then
+          ARGS+=("--templates" "$INPUT_TEMPLATES_DIR")
+        fi
+        if [ "$INPUT_ALLOW_BYO_LLM" = "true" ]; then
+          ARGS+=("--allow-byo-llm")
+        fi
+        if [ "$INPUT_FAIL_ON_FINDINGS" != "true" ]; then
+          ARGS+=("--no-fail")
+        fi
+
+        STATUS=1
+        set +e
+        if [ -f "$ACTION_PATH/dist/cli.mjs" ]; then
+          # Zero-dependency single-file ESM bundle: executes in <200ms with no node_modules install
+          node "$ACTION_PATH/dist/cli.mjs" "${ARGS[@]}"
+          STATUS=$?
+        elif [ -x "./node_modules/.bin/fusepin" ]; then
+          ./node_modules/.bin/fusepin "${ARGS[@]}"
+          STATUS=$?
+        else
+          PINNED_VER="${INPUT_CLI_VERSION:-0.1.0}"
+          if [[ ! "$PINNED_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$ ]]; then
+            echo "::error::Invalid pinned cli-version: $PINNED_VER"
+            exit 1
+          fi
+          npx --yes "fusepin@${PINNED_VER}" "${ARGS[@]}"
+          STATUS=$?
+        fi
+        set -e
+
+        if [[ ! "$STATUS" =~ ^[0-9]+$ ]]; then
+          STATUS=1
+        fi
+        echo "exit_code=${STATUS}" >> "$GITHUB_OUTPUT"
+        exit "$STATUS"
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: ${{ !cancelled() && inputs.upload-sarif == 'true' && hashFiles(inputs.sarif-file) != '' }}
+      # github/codeql-action/upload-sarif v3 (SHA-pinned)
+      uses: github/codeql-action/upload-sarif@28deaeda3679be1c728895981921fb779964f959
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: fusepin-agentic-ci

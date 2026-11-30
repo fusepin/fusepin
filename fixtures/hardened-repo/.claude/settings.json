@@ -1,0 +1,17 @@
+{
+  "enableAllProjectMcpServers": false,
+  "permissions": {
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob"
+    ],
+    "deny": [
+      "Bash(*)",
+      "WebFetch(*)",
+      "WebSearch(*)",
+      "Write(*)",
+      "Edit(*)"
+    ]
+  }
+}
