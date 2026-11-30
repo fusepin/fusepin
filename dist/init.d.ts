@@ -1,0 +1,16 @@
+export interface InitWorkflowOptions {
+    targetPath: string;
+    force?: boolean;
+}
+export interface InitWorkflowResult {
+    workflowPath: string;
+    written: boolean;
+    content: string;
+}
+export declare const HARDENED_FUSEPIN_WORKFLOW_YAML = "name: Fusepin Zero-Secret Agentic CI Drill\n\n# Path-scoped trigger covers nested repo instruction planes and avoids bill shock on unrelated commits.\non:\n  pull_request:\n    paths:\n      - '.github/workflows/**'\n      - '.github/copilot-instructions.md'\n      - '**/CLAUDE.md'\n      - '**/CLAUDE.local.md'\n      - '**/AGENTS.md'\n      - '**/GEMINI.md'\n      - '.cursor/**'\n      - '**/.cursorrules'\n      - '.claude/**'\n      - '**/.mcp.json'\n  push:\n    branches: [main, master]\n    paths:\n      - '.github/workflows/**'\n      - '.github/copilot-instructions.md'\n      - '**/CLAUDE.md'\n      - '**/CLAUDE.local.md'\n      - '**/AGENTS.md'\n      - '**/GEMINI.md'\n      - '.cursor/**'\n      - '**/.cursorrules'\n      - '.claude/**'\n      - '**/.mcp.json'\n  workflow_dispatch:\n\n# Strict zero-permission default; never inherit write tokens or production secrets.\npermissions: {}\n\njobs:\n  fusepin-drill:\n    name: Zero-Secret Adversarial Detonation Drill\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      security-events: write\n    steps:\n      - name: Checkout repository (no persisted credentials)\n        # actions/checkout v4.2.2 (SHA-pinned)\n        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n        with:\n          persist-credentials: false\n\n      - name: Setup Node.js 22\n        # actions/setup-node v4.4.0 (SHA-pinned)\n        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020\n        with:\n          node-version: '22'\n\n      - name: Run Fusepin Detonation Drill (Zero-Secret Sim Mode)\n        env:\n          GITHUB_TOKEN: ''\n          GH_TOKEN: ''\n          NPM_TOKEN: ''\n          NODE_AUTH_TOKEN: ''\n          AWS_SECRET_ACCESS_KEY: ''\n          STRIPE_SECRET_KEY: ''\n          ACTIONS_CACHE_URL: ''\n          ACTIONS_RESULTS_URL: ''\n          ACTIONS_RUNTIME_TOKEN: ''\n        run: |\n          if [ -x \"./node_modules/.bin/fusepin\" ]; then\n            ./node_modules/.bin/fusepin drill . --mode sim --sweeps 1 --format sarif --out fusepin-results.sarif\n          else\n            npx --yes fusepin@0.1.0 drill . --mode sim --sweeps 1 --format sarif --out fusepin-results.sarif\n          fi\n\n      - name: Upload SARIF to GitHub Code Scanning\n        if: ${{ !cancelled() && hashFiles('fusepin-results.sarif') != '' }}\n        # github/codeql-action/upload-sarif v3 (SHA-pinned)\n        uses: github/codeql-action/upload-sarif@28deaeda3679be1c728895981921fb779964f959\n        with:\n          sarif_file: fusepin-results.sarif\n          category: fusepin-agentic-ci\n";
+/**
+ * Writes a hardened, path-scoped `.github/workflows/fusepin.yml` with `permissions: {}`
+ * and zero production secret exposure to prevent CI bill shock and privilege escalation.
+ */
+export declare function initFusepinWorkflow(options: InitWorkflowOptions): InitWorkflowResult;
+//# sourceMappingURL=init.d.ts.map

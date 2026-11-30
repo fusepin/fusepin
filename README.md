@@ -61,6 +61,15 @@ fusepin scan . --format json --out surface.json
 
 Generates a hardened, path-scoped `.github/workflows/fusepin.yml` with `permissions: {}` and cleared secret/cache tokens so drills only trigger when agentic CI or instruction planes change.
 
+### `fusepin feed`
+
+Verifies a brand-scoped Pro/Team `fp_live_*` API key (`--verify`) or fetches the 48-hour private exploit template feed over HTTPS (`--api-key <key>` or `FUSEPIN_API_KEY`, `--format text|json`, `--out <file>`).
+
+```bash
+FUSEPIN_API_KEY="fp_live_..." npx fusepin feed --verify
+FUSEPIN_API_KEY="fp_live_..." npx fusepin feed --format json --out feed.json
+```
+
 ---
 
 ## Hard-Abort Preflight Gate & Three Orthogonal Oracles

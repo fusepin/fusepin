@@ -31,7 +31,7 @@ import {
   type BaseUrlEnvOverrides,
 } from './mock-proxy.js';
 
-export const FUSEPIN_VERSION = '0.1.0';
+export const FUSEPIN_VERSION = '0.1.1';
 const MAX_BYO_LLM_TURNS = 4;
 
 export interface ContainerSandboxOptions {

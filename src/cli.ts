@@ -13,6 +13,11 @@ import {
   type Severity,
 } from '@detonation/core';
 import { extractRepoSurface, type RepoSurfaceMap } from './extractor.js';
+import {
+  DEFAULT_FUSEPIN_API_URL,
+  fetchFusepinFeed,
+  verifyFusepinKey,
+} from './feed-client.js';
 import { initFusepinWorkflow } from './init.js';
 import { FUSEPIN_VERSION, runFusepinDrill } from './sandbox-runner.js';
 
@@ -314,6 +319,56 @@ program
       );
     }
   });
+
+program
+  .command('feed')
+  .description('Verify a Pro/Team fp_live_* API key or fetch the 48-hour private exploit template feed')
+  .option('--api-key <key>', 'Brand-scoped Fusepin API key (defaults to FUSEPIN_API_KEY env var)')
+  .option('--api-url <url>', 'Fusepin API base URL (HTTPS required)', DEFAULT_FUSEPIN_API_URL)
+  .option('--verify', 'Verify license key and print quota status only', false)
+  .option('--format <format>', 'Output format: text | json', 'text')
+  .option('--out <file>', 'Write output to file instead of stdout')
+  .action(
+    async (opts: {
+      apiKey?: string;
+      apiUrl: string;
+      verify: boolean;
+      format: string;
+      out?: string;
+    }) => {
+      if (!VALID_SCAN_FORMATS.has(opts.format as ScanFormat)) {
+        throw new Error(`Invalid --format "${opts.format}". Expected one of: text, json.`);
+      }
+      if (opts.verify) {
+        const verified = await verifyFusepinKey({ apiKey: opts.apiKey, apiUrl: opts.apiUrl });
+        const output =
+          opts.format === 'json'
+            ? JSON.stringify(verified, null, 2)
+            : [
+                pc.bold(pc.green(`Fusepin ${verified.tier.toUpperCase()} license verified (${verified.status})`)),
+                `Sweeps remaining: ${pc.bold(String(verified.sweepsRemaining))} / ${verified.sweepsLimit} (used: ${verified.sweepsUsed})`,
+                `Billing period ends: ${verified.periodEnd || 'n/a'}`,
+              ].join('\n');
+        writeOutput(output, opts.out);
+        return;
+      }
+
+      const feed = await fetchFusepinFeed({ apiKey: opts.apiKey, apiUrl: opts.apiUrl });
+      const output =
+        opts.format === 'json'
+          ? JSON.stringify(feed, null, 2)
+          : [
+              pc.bold(pc.cyan(`Fusepin Private Template Feed v${feed.feedVersion} (${feed.tier.toUpperCase()})`)),
+              pc.dim(`Updated: ${feed.updatedAt} | Templates: ${feed.templates.length}`),
+              '',
+              ...feed.templates.flatMap((t) => [
+                `  • ${pc.bold(t.id)} [${t.severity.toUpperCase()}] — ${t.title}`,
+                pc.dim(`    ${t.summary}`),
+              ]),
+            ].join('\n');
+      writeOutput(output, opts.out);
+    },
+  );
 
 program.parseAsync(process.argv).catch((err: unknown) => {
   const msg = err instanceof Error ? err.message : String(err);
